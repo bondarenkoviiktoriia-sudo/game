@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Подопытные</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#000;color:#cfc8b4;font:16px/1.4 "Courier New",monospace;height:100vh;overflow:hidden;user-select:none}
+button,input{font:inherit;color:inherit;background:#15120f;border:1px solid #4a4237;padding:.6em 1em;cursor:pointer}
+button:hover:not(:disabled){background:#2a241c;border-color:#8a7a5a}button:disabled{opacity:.4;cursor:default}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;overflow:auto;background:radial-gradient(#1c1813,#050403);text-align:center}
+h1{letter-spacing:.3em;font-weight:400;font-size:clamp(24px,6vw,52px);color:#b9ad8e}
+.cards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}.card{width:220px;border:1px solid #3a342a;background:#0c0a08;padding:10px}
+.chip{display:inline-block;margin:3px;padding:2px 8px;border:1px solid #4a4237;font-size:13px}.ok{color:#8fbf7a;border-color:#4d7a3c}.no{color:#a05a4a}
+.meter{height:8px;background:#1a1612;margin:4px 0}.meter i{display:block;height:100%;width:0;background:#8fbf7a}
+#game{position:absolute;inset:0;display:none}
+.scene{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100vw,177.78vh);height:min(56.25vw,100vh);overflow:hidden;filter:contrast(1.1) saturate(.7)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.hs{position:absolute;cursor:pointer}.hs:hover{background:rgba(255,240,200,.08);outline:1px solid rgba(255,240,200,.25)}
+.hs:hover::after{content:attr(data-l);position:absolute;left:50%;top:-1.7em;transform:translateX(-50%);white-space:nowrap;font-size:13px;background:#000a;padding:1px 6px;z-index:3}
+.th{border:3px solid #2a2118;background:#cdc3a6}
+.fx{position:absolute;inset:0;pointer-events:none;background:radial-gradient(transparent 35%,#000 105%)}
+.grain{position:absolute;inset:-50%;pointer-events:none;opacity:.14;mix-blend-mode:overlay;animation:gr .5s steps(4) infinite;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence baseFrequency='.8' numOctaves='2'/></filter><rect width='180' height='180' filter='url(%23n)'/></svg>")}
+@keyframes gr{25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}}
+@keyframes gl{20%{transform:translate(-50%,-50%) skew(8deg);filter:invert(1)}60%{transform:translate(-48%,-50%) scale(1.03)}}
+.gl .scene{animation:gl .5s}
+.lab{position:absolute;left:50%;top:2%;transform:translateX(-50%);color:#8a8070;font-size:13px;letter-spacing:.2em;pointer-events:none}
+.bk{position:absolute;right:2%;top:3%;z-index:4}
+#vs{position:fixed;top:8px;left:8px;z-index:10;padding:3px 10px;font-size:13px;background:#000a;border:1px solid}#vs.on{color:#8fbf7a}#vs.off{color:#c55}
+#sub{position:fixed;left:50%;bottom:8%;transform:translateX(-50%);width:min(760px,92vw);text-align:center;text-shadow:0 0 4px #000,0 0 8px #000;z-index:10;pointer-events:none;color:#e8dcb0;font-size:clamp(14px,2.2vw,22px)}
+#sub small{color:#a55;letter-spacing:.3em}
+#inv{position:fixed;left:8px;bottom:8px;z-index:10;display:flex;gap:6px;flex-wrap:wrap}
+#toast{position:fixed;top:12%;left:50%;transform:translateX(-50%);z-index:11;background:#000b;padding:6px 14px;display:none}
+#wait{position:fixed;inset:0;background:#000d;z-index:30;display:none;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:20px}
+#m{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:20}
+.box{background:#100e0b;border:1px solid #4a4237;padding:16px;max-width:96vw;max-height:94vh;overflow:auto;text-align:center}.box p{margin:8px 0}
+.bp{width:min(420px,80vw);min-height:130px;font-size:18px;margin:10px 0}
+.dr{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+#cw canvas{width:min(540px,92vw);height:auto;touch-action:none;display:block;border:2px solid #000;cursor:crosshair}
+.kp{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center}
+#kd{font-size:32px;letter-spacing:.4em;margin:10px;color:#8fbf7a;background:#040a04;padding:6px}
+.crt{position:relative;background:#050b06;padding:8px;border:6px solid #2a2824;animation:fk 3s infinite}
+.crt::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(#0000 0 2px,#0006 2px 3px);pointer-events:none}
+.cc{display:flex;gap:6px}.cc canvas{width:min(46vw,440px);height:auto;filter:grayscale(.8) sepia(.5) hue-rotate(60deg) contrast(1.2) brightness(.85)}
+.tag{color:#6fa86f;font-size:13px;text-align:left;margin-bottom:4px}
+@keyframes fk{50%{opacity:.92}52%{opacity:1}}
+</style></head><body>
+
+<div id="menu" class="scr">
+ <h1>ПОДОПЫТНЫЕ</h1>
+ <p>Игра для двоих · нужен микрофон и наушники</p>
+ <div><button id="bc">Создать комнату</button> <button id="bj">Присоединиться</button></div>
+ <div id="jr" style="display:none;gap:8px"><input id="ci" maxlength="4" placeholder="КОД" style="width:110px;text-transform:uppercase;text-align:center"><button id="bgo">Войти</button></div>
+ <p id="err" style="color:#c55"></p>
+ <small style="color:#6a6052">Микрофон работает только по https:// (или на localhost)</small>
+</div>
+
+<div id="lobby" class="scr" style="display:none">
+ <h1 style="font-size:26px">ШЛЮЗ ОЖИДАНИЯ</h1>
+ <div>Код комнаты: <b id="code" style="font-size:34px;letter-spacing:.3em;color:#e8dcb0"></b></div>
+ <div class="cards">
+  <div class="card"><svg viewBox="0 0 100 110" width="140"><ellipse cx="14" cy="60" rx="8" ry="14" fill="#9aa18b" stroke="#111"/><ellipse cx="86" cy="60" rx="8" ry="14" fill="#9aa18b" stroke="#111"/><ellipse cx="50" cy="58" rx="33" ry="42" fill="#a9b09a" stroke="#111" stroke-width="2"/><circle cx="36" cy="50" r="12" fill="#eee" stroke="#111"/><circle cx="64" cy="48" r="10" fill="#eee" stroke="#111"/><circle cx="38" cy="53" r="3" fill="#111"/><circle cx="62" cy="50" r="2.5" fill="#111"/><path d="M24 36l22 6M76 34l-20 8" stroke="#111" stroke-width="2.5"/><path d="M40 86q10-6 20 0" fill="none" stroke="#111" stroke-width="2.5"/><rect x="47" y="85" width="6" height="9" fill="#fff" stroke="#111"/><path d="M50 56l-5 14h10" fill="none" stroke="#111"/></svg>
+   <div>СУБЪЕКТ 1<span id="y0"></span></div><span id="s0" class="chip"></span><span id="r0" class="chip"></span></div>
+  <div class="card"><svg viewBox="0 0 100 110" width="140"><ellipse cx="50" cy="62" rx="28" ry="38" fill="#b6a89b" stroke="#111" stroke-width="2"/><path d="M22 40l-8-18 14 8-2-16 14 12 6-16 8 16 12-14v18l14-8-6 16" fill="#2a2018" stroke="#111"/><circle cx="38" cy="58" r="5" fill="#eee" stroke="#111"/><circle cx="62" cy="56" r="9" fill="#eee" stroke="#111"/><circle cx="39" cy="59" r="1.8" fill="#111"/><circle cx="64" cy="58" r="3" fill="#111"/><path d="M30 48l16 4M54 44l18-4" stroke="#111" stroke-width="2.5"/><path d="M32 86q18 12 38-8" fill="none" stroke="#111" stroke-width="2.5"/><path d="M68 70l6 14M66 72l6 12" stroke="#7a3030"/></svg>
+   <div>СУБЪЕКТ 2<span id="y1"></span></div><span id="s1" class="chip"></span><span id="r1" class="chip"></span></div>
+ </div>
+ <div class="card" style="width:min(460px,92vw)"><div>ТЕСТ СВЯЗИ</div><small>Ваш микрофон</small><div class="meter"><i id="mm"></i></div><small>Голос напарника</small><div class="meter"><i id="mp"></i></div><small>Громкость собеседника <input id="vol" type="range" min="0" max="1" step=".05" value="1"></small></div>
+ <div><button id="br">Готов</button> <button id="bs" disabled>Начать</button></div>
+ <div id="note" style="color:#8a8070;max-width:460px"></div>
+</div>
+
+<div id="game">
+ <div id="V"></div><div id="vs" class="on"></div><div id="sub"></div><div id="inv"></div><div id="toast"></div><div id="wait"></div>
+</div>
+<div id="m"></div>
+
+<script>
+const PRE='hcph-9x-',PAPER='#cdc3a6',$=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms)),V=document.getElementById('V');
+// TURN нужен, если у вас сложный NAT/мобильный интернет. Можно заменить на свой сервер.
+const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},{urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]};
+let peer,conn,me=0,mic,ac,rA=new Audio(),rdy=[0,0],connected=0,started=0,voiceOn=1,inv=new Set(),mine=[],code='',step=0,gateOpen=0,hubSaid=0,opened=0,page=0,pen={c:'#111',w:3},tries=0,kv='',monT=0,tt,tm;
+const R={},L={},W8={};
+const send=o=>conn&&conn.open&&conn.send(o);
+const show=id=>['menu','lobby','game'].forEach(x=>$('#'+x).style.display=x==id?(x=='game'?'block':'flex'):'none');
+const err=m=>{$('#err').textContent=m;$('#note').textContent=m};
+
+/* ---------- canvases ---------- */
+function fill(c){const x=c.getContext('2d');x.fillStyle=PAPER;x.fillRect(0,0,480,320)}
+const mk=()=>{const c=document.createElement('canvas');c.width=480;c.height=320;fill(c);return c};
+const mc=[mk(),mk()],pc=[mk(),mk()],SRC={m0:mc[0],m1:mc[1],p0:pc[0],p1:pc[1]};
+function seg(x,a,b,c,d,k,w){x.strokeStyle=k;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()}
+mc.forEach((c,i)=>{let d=0,lx,ly;const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width*480,(e.clientY-r.top)/r.height*320]};
+ const dr=(x,y)=>{seg(c.getContext('2d'),lx,ly,x,y,pen.c,pen.w);send({t:'s',c:i,a:[lx,ly,x,y],k:pen.c,w:pen.w});lx=x;ly=y};
+ c.onpointerdown=e=>{d=1;[lx,ly]=pos(e);c.setPointerCapture(e.pointerId);dr(lx+.1,ly)};
+ c.onpointermove=e=>{if(d)dr(...pos(e))};c.onpointerup=()=>d=0});
+setInterval(()=>document.querySelectorAll('canvas[data-src]').forEach(c=>c.getContext('2d').drawImage(SRC[c.dataset.src],0,0,c.width,c.height)),200);
+
+/* ---------- audio / voice ---------- */
+async function getMic(){try{ac=new(window.AudioContext||webkitAudioContext)();mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});meter(mic,$('#mm'));return 1}catch(e){err('Нет доступа к микрофону. Нужен https и разрешение в браузере.');return 0}}
+function meter(s,el){const a=ac.createAnalyser();a.fftSize=256;ac.createMediaStreamSource(s).connect(a);const b=new Uint8Array(256);(function t(){a.getByteTimeDomainData(b);let m=0;for(const v of b)m=Math.max(m,Math.abs(v-128));el.style.width=Math.min(100,m*1.6)+'%';requestAnimationFrame(t)})()}
+function playR(s){rA.srcObject=s;rA.play().catch(()=>{});meter(s,$('#mp'))}
+function setVoice(on){voiceOn=on;mic&&mic.getAudioTracks().forEach(t=>t.enabled=!!on);rA.muted=!on;const v=$('#vs');v.className=on?'on':'off';v.textContent=on?'🎙 СВЯЗЬ: ЕСТЬ':'🔇 СВЯЗЬ ОТКЛЮЧЕНА';if(!on){document.body.classList.add('gl');setTimeout(()=>document.body.classList.remove('gl'),600)}}
+function thud(f=60,d=.5,ty='sine'){if(!ac)return;const x=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;x.type=ty;x.frequency.setValueAtTime(f,t);x.frequency.exponentialRampToValueAtTime(20,t+d);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+d);x.connect(g);g.connect(ac.destination);x.start();x.stop(t+d)}
+function amb(){ac.resume();[48,50.5].forEach(f=>{const x=ac.createOscillator(),g=ac.createGain(),lp=ac.createBiquadFilter();x.type='sawtooth';x.frequency.value=f;lp.frequency.value=120;g.gain.value=.03;x.connect(lp);lp.connect(g);g.connect(ac.destination);x.start()})}
+const sub=t=>$('#sub').innerHTML=t?`<small>ГОЛОС</small><br>${t}`:'';
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ru-RU';u.pitch=.2;u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+async function voice(l){for(const s of l){sub(s);say(s);await sleep(s.length*75+1500)}sub('')}
+function taunt(t){sub(t);say(t);clearTimeout(tt);tt=setTimeout(()=>sub(''),t.length*75+1500)}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(tm);tm=setTimeout(()=>e.style.display='none',2600)}
+
+/* ---------- network ---------- */
+async function create(){if(!await getMic())return;me=0;const c=[...Array(4)].map(()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');
+ peer=new Peer(PRE+c,{config:ICE});
+ peer.on('open',()=>{$('#code').textContent=c;toLobby()});
+ peer.on('connection',k=>{if(conn&&conn.open)return k.close();conn=k;setup()});
+ peer.on('call',k=>{k.answer(mic);k.on('stream',playR)});
+ peer.on('error',e=>e.type=='unavailable-id'?create():err('Ошибка связи: '+e.type))}
+async function join(){const c=$('#ci').value.trim().toUpperCase();if(c.length!=4)return err('Введите код из 4 символов');if(!await getMic())return;me=1;
+ peer=new Peer({config:ICE});
+ peer.on('open',()=>{conn=peer.connect(PRE+c,{reliable:true});setup();$('#code').textContent=c;const k=peer.call(PRE+c,mic);k.on('stream',playR)});
+ peer.on('error',e=>err(e.type=='peer-unavailable'?'Комната не найдена':'Ошибка связи: '+e.type))}
+function setup(){const o=()=>{connected=1;send({t:'hello'});toLobby()};conn.open?o():conn.on('open',o);conn.on('data',onMsg);
+ conn.on('close',()=>{connected=0;rdy=[0,0];upd();if(started){$('#wait').textContent='Напарник отключился. Перезагрузите страницу.';$('#wait').style.display='flex'}})}
+function onMsg(m){switch(m.t){case'hello':send({t:'rdy',v:rdy[me]});break;case'rdy':rdy[1-me]=m.v;upd();break;case'go':begin(m.a,m.b);break;case'at':R[m.s]=1;chk(m.s);break;case's':seg(pc[m.c].getContext('2d'),...m.a,m.k,m.w);break;case'clr':fill(pc[m.c]);break}}
+function barrier(n){L[n]=1;send({t:'at',s:n});if(!R[n]){$('#wait').textContent='Ожидание напарника…';$('#wait').style.display='flex'}return new Promise(r=>{W8[n]=r;chk(n)})}
+function chk(n){if(L[n]&&R[n]&&W8[n]){W8[n]();delete W8[n];$('#wait').style.display='none'}}
+
+/* ---------- lobby ---------- */
+function toLobby(){show('lobby');setVoice(1);upd()}
+function upd(){for(const i of[0,1]){const on=i==me||connected;$('#s'+i).textContent=on?'● подключён':'○ ожидание';$('#s'+i).className='chip '+(on?'ok':'no');$('#r'+i).textContent=rdy[i]?'ГОТОВ':'НЕ ГОТОВ';$('#r'+i).className='chip '+(rdy[i]?'ok':'no');$('#y'+i).textContent=i==me?' (вы)':''}
+ $('#bs').style.display=me?'none':'';$('#bs').disabled=!(connected&&rdy[0]&&rdy[1]);
+ $('#note').textContent=!connected?(me?'Подключаемся…':'Ждём подключения. Скажите партнёру код комнаты.'):'Проверьте звук: скажите что-нибудь — полоска напарника должна двигаться. '+(me?'Ждём, когда создатель начнёт.':'Когда оба готовы — нажмите «Начать».')}
+function pk(a,n){return a.sort(()=>Math.random()-.5).slice(0,n)}
+$('#bc').onclick=create;$('#bj').onclick=()=>$('#jr').style.display='flex';$('#bgo').onclick=join;$('#vol').oninput=e=>rA.volume=e.target.value;
+$('#br').onclick=()=>{rdy[me]=rdy[me]?0:1;send({t:'rdy',v:rdy[me]});$('#br').textContent=rdy[me]?'Не готов':'Готов';upd()};
+$('#bs').onclick=()=>{const a=pk([5,6,7,8,9],2),b=pk([1,2,3,4],2);send({t:'go',a,b});begin(a,b)};
+
+/* ---------- content ---------- */
+const W={1:'Тревога, страх, паника, паранойя, испуг, фобия',2:'Депрессия, грусть, тоска, апатия, фрустрация',3:'Злость, гнев, ярость, ненависть',4:'Умиротворение, спокойствие, покой, надежда',5:'Радость, эйфория, счастье, восторг',6:'Любовь, нежность, влюблённость',7:'Удивление, шок, изумление',8:'Безумие, мания, истерика, одержимость',9:'Богоподобие, святость, ортодоксальность, религиозная вера'};
+const FACE={
+1:'<path d="M62 50L58 24l16 18 12-26 12 24 14-24 4 26 14-14-6 30"/><circle cx="80" cy="95" r="13" fill="#d4caae"/><circle cx="120" cy="95" r="13" fill="#d4caae"/><circle cx="80" cy="97" r="3" fill="#241a12"/><circle cx="120" cy="97" r="3" fill="#241a12"/><path d="M62 72Q80 58 95 72M105 72Q120 58 138 72"/><ellipse cx="100" cy="142" rx="14" ry="20" fill="#241a12"/><path d="M160 80q-6 10 0 14q6-4 0-14M38 90q-6 10 0 14q6-4 0-14"/>',
+2:'<path d="M66 96Q80 106 94 96M106 96Q120 106 134 96"/><path d="M64 84L94 74M106 74L136 84"/><path d="M78 150Q100 130 122 150"/><path d="M72 106v34M128 106v34"/><path d="M52 34q-16-2-10-16q10-12 24-4q10-14 30-2q18-2 14 14q12 8-4 8z"/><path d="M70 46v10M95 46v12M120 46v10"/>',
+3:'<path d="M60 78L96 94M140 78L104 94"/><circle cx="82" cy="102" r="5" fill="#241a12"/><circle cx="118" cy="102" r="5" fill="#241a12"/><path d="M72 138h56v14H72zM86 138v14M100 138v14M114 138v14"/><path d="M38 72q-12-12 0-24M162 72q12-12 0-24"/>',
+4:'<path d="M66 96Q80 106 94 96M106 96Q120 106 134 96"/><path d="M82 136Q100 152 118 136"/><circle cx="100" cy="22" r="9"/><path d="M100 4v6M82 22h6M112 22h6M87 9l4 4M113 9l-4 4"/>',
+5:'<path d="M66 98Q80 84 94 98M106 98Q120 84 134 98"/><path d="M64 128Q100 176 136 128Z" fill="#d4caae"/><path d="M82 140h36"/><path d="M28 40l4 9 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1zM168 30l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z"/>',
+6:'<path d="M80 106C62 92 68 76 80 88C92 76 98 92 80 106Z"/><path d="M120 106C102 92 108 76 120 88C132 76 138 92 120 106Z"/><path d="M88 138Q100 148 112 138"/><circle cx="66" cy="124" r="7"/><circle cx="134" cy="124" r="7"/><path d="M30 50C20 40 26 30 32 36C38 30 44 40 32 50ZM170 40C160 30 166 20 172 26C178 20 184 30 172 40Z"/>',
+7:'<circle cx="80" cy="95" r="12" fill="#d4caae"/><circle cx="120" cy="95" r="12" fill="#d4caae"/><circle cx="80" cy="95" r="2.5" fill="#241a12"/><circle cx="120" cy="95" r="2.5" fill="#241a12"/><path d="M62 66Q80 52 96 66M104 66Q120 52 138 66"/><ellipse cx="100" cy="142" rx="8" ry="12"/><path d="M26 36v26M26 72v2M174 36v26M174 72v2"/>',
+8:'<path d="M80 95q6-9 11 0q2 11-11 11q-15-2-12-17q5-17 24-10"/><circle cx="122" cy="94" r="5" fill="#241a12"/><path d="M60 72l30-10M138 70l-26 4"/><path d="M62 136L74 124 86 142 98 124 110 144 122 124 138 138"/><path d="M26 60l24-10-22 16 26-4M150 44l26 10-26 6M40 160l20 10M150 165l22-6"/>',
+9:'<ellipse cx="100" cy="30" rx="40" ry="9"/><path d="M20 22L44 36M180 22L156 36M100 2v10M52 6l10 9M148 6l-10 9"/><path d="M66 98Q80 88 94 98M106 98Q120 88 134 98"/><path d="M84 134Q100 146 116 134"/><path d="M100 160v34M86 172h28"/>'};
+const art=n=>`<svg viewBox="0 0 200 200" width="100%"><defs><filter id="w${n}"><feTurbulence baseFrequency=".04" numOctaves="2" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="5"/></filter></defs><rect width="200" height="200" fill="#d4caae"/><g filter="url(#w${n})" fill="none" stroke="#241a12" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="100" cy="105" rx="55" ry="68"/>${FACE[n]}</g></svg>`;
+const CELL=['Добро пожаловать в исследовательский центр. Субъекты один и два, вас слышно друг друга. Это нормально: приматам свойственно издавать звуки.','Моя работа — изучать мозг и умственные способности приматов. Обезьяны десятилетиями помогали нам понять, как мыслит разум. Вы — следующая выборка. Ничего личного.','Ваша задача проста: выбраться отсюда. Справившихся ждёт награда. Какая — не скажу. Но это то, чего желает каждый хомо сапиенс. Да, я знаю, вы не он, но не будем придираться.','Субъект один, перестаньте трясти решётку. Это не поможет. Субъект два, не чешитесь. Это тоже не поможет.','Разговаривайте, пока можете. Скоро связь будет отключена. Клетки открываются. Идите по коридору. Бананов не обещаю.'];
+const RULES=['Дверь за вами закрыта. Связи с товарищем больше нет. Проводите исследование молча, как и подобает.','Сегодня мы проверяем, насколько приматы способны мыслить абстрактно. Абстрактно — это когда не руками.','В зале две комнаты. В одной — холсты и камера. В другой — старый компьютер, он покажет, что делает ваш товарищ. Компьютер — это штука с экраном. Не ешьте его.','Подробности в инструкции на столе. Это книга. Откройте её. Нет, не за обложку.','Начинайте.'];
+const BOOK=['Приветствуем вас, испытуемые. Аккуратно обращайтесь с книгой, ибо она способна спасти вас от голодной смерти в этой камере.','Возьми набор для рисования и словарь из шкафчика. Очевидная вещь для меня, но для вас приходится уточнять.','Ищи в соседней комнате две фотографии. Визуализируй их на холстах.','Используй набор для рисования, чтобы нарисовать на холсте одну из фотографий. Ты рисуешь для своего товарища и моей будущей коллекции каракулей. Так что постарайся.','Уточняю: рисуй первый рисунок, как закончишь — переходи ко второму холсту и рисуй второй рисунок.','Как только закончишь с рисунками, иди к монитору и посмотри, что нарисовал твой товарищ.','Определи, что нарисовал товарищ, с помощью словаря.','И узнай соответствующую этому слову цифру. Напиши две цифры пароля где-то у себя на холсте, чтобы твой товарищ мог воспользоваться твоими знаниями (скудными, но знаниями).','Посмотри через монитор, какие цифры написал у себя на холсте твой товарищ, и введи пароль на электронной клавиатуре. Подсказка: пароль в порядке возрастания, пример: 2345.','Выйди из камеры, не забыв убедиться, что твой товарищ справился с задачей.','После этого заходи в другую комнату испытаний. Надеюсь, для такого примата, как ты, это не станет столь сложной задачей, и вы оба доживёте до обеда.'];
+
+/* ---------- scenes ---------- */
+const BASE=`<defs><pattern id="br" width="12" height="6" patternUnits="userSpaceOnUse"><rect width="12" height="6" fill="#2b2824"/><path d="M0 0h12M0 3h12M6 0v3M0 3v3" stroke="#12100e" stroke-width=".6"/></pattern><radialGradient id="lg" cx=".5" cy=".25" r=".75"><stop offset="0" stop-color="#e0c880" stop-opacity=".28"/><stop offset=".6" stop-color="#000" stop-opacity=".6"/><stop offset="1" stop-color="#000" stop-opacity=".95"/></radialGradient></defs><rect width="160" height="62" fill="url(#br)"/><rect y="62" width="160" height="28" fill="#171411"/>`;
+const LIGHT=`<rect width="160" height="90" fill="url(#lg)"><animate attributeName="opacity" values="1;.88;1;.95;1;.8;1" dur="7s" repeatCount="indefinite"/></rect><ellipse cx="80" cy="0" rx="14" ry="2" fill="#f5e6a8" opacity=".8"/>`;
+const h=(x,y,w,hh,l,a,p='')=>`<div class="hs" data-l="${l}" data-a="${a}" data-p="${p}" style="left:${x/1.6}%;top:${y/.9}%;width:${w/1.6}%;height:${hh/.9}%"></div>`;
+const bk=t=>`<button class="bk" data-a="go" data-p="${t}">⬅ Назад</button>`;
+const led=(x,y)=>`<circle cx="${x}" cy="${y}" r="1.1" fill="#d22"><animate attributeName="opacity" values="1;0;1" dur="1.6s" repeatCount="indefinite"/></circle>`;
+const SC={
+cell:()=>[`<rect x="10" y="48" width="42" height="7" fill="#2e2822"/><rect x="10" y="55" width="3" height="12" fill="#1a1612"/><rect x="49" y="55" width="3" height="12" fill="#1a1612"/><rect x="58" y="14" width="44" height="56" fill="#060504"/>${gateOpen?'':[...Array(8)].map((_,i)=>`<rect x="${60+i*5.5}" y="14" width="1.8" height="56" fill="#5a544c"/>`).join('')+'<rect x="58" y="38" width="44" height="2" fill="#5a544c"/>'}<path d="M116 66h14l-2 11h-10z" fill="#2c2a28"/><g transform="translate(124 6)"><rect width="16" height="9" fill="#1d1d1d"/><circle cx="16" cy="4.5" r="3.5" fill="#050505" stroke="#444" stroke-width=".6"/>${led(3,3)}</g>`,
+ h(124,6,20,10,'Камера','cam')+h(58,14,44,56,gateOpen?'Выйти':'Решётка','gate')+`<div class="lab">КЛЕТКА ${me+1}</div>`],
+cor:()=>{const w=16+step*16,hh=24+step*18,l=80-w/2,r=80+w/2,t=40-hh/2,b=40+hh/2;return[`<polygon points="0,0 ${l},${t} ${l},${b} 0,90" fill="url(#br)"/><polygon points="160,0 ${r},${t} ${r},${b} 160,90" fill="url(#br)"/><polygon points="0,0 160,0 ${r},${t} ${l},${t}" fill="#0c0b0a"/><polygon points="0,90 160,90 ${r},${b} ${l},${b}" fill="#13110f"/><rect x="${l}" y="${t}" width="${w}" height="${hh}" fill="#050403" stroke="#4b4640" stroke-width=".6"/>${led(80,t+3)}`,h(l,t,w,hh,'Вперёд','fwd')+`<div class="lab">КОРИДОР · ${step}/3</div>`]},
+hub:()=>[`<rect x="8" y="22" width="24" height="48" fill="#070605" stroke="#4b4640"/><rect x="128" y="22" width="24" height="48" fill="#070605" stroke="#4b4640"/><rect x="66" y="18" width="28" height="52" fill="#25282a" stroke="#5a5e60"/><rect x="98" y="38" width="7" height="11" fill="#111" stroke="#555" stroke-width=".4"/><rect x="99.5" y="40" width="4" height="2" fill="${opened?'#3c3':'#c33'}"/><rect x="38" y="28" width="22" height="42" fill="#2e2a24" stroke="#14110e"/><path d="M49 28v42" stroke="#14110e"/><rect x="108" y="60" width="22" height="3" fill="#3a3128"/><rect x="112" y="55" width="11" height="5" fill="#6b1d1d"/>`,
+ h(8,22,24,48,'Комната холстов','go','cv')+h(128,22,24,48,'Комната с монитором','go','mr')+h(66,18,28,52,'Дверь','door')+h(98,38,7,11,'Электронный замок','key')+h(38,28,22,42,'Шкафчик','cab')+h(110,52,20,12,'Инструкция','book')+'<div class="lab">ЗАЛ ИСПЫТАНИЙ</div>'],
+cv:()=>[`<path d="M30 52L24 88M62 52l6 36M114 52l-6 36M146 52l6 36" stroke="#2a2118" stroke-width="1.6"/><path d="M80 66L72 90M80 66l8 24M80 66v24" stroke="#1a1a1a" stroke-width="1.4"/><rect x="72" y="54" width="16" height="11" fill="#1d1d1d"/><circle cx="80" cy="59" r="3.8" fill="#080808" stroke="#555" stroke-width=".6"/>${led(85,56)}`,
+ [0,1].map(i=>`<canvas class="hs th" data-src="m${i}" width="240" height="160" data-a="easel" data-p="${i}" style="left:${(i?100:12)/1.6}%;top:${14/.9}%;width:${48/1.6}%;height:${32/.9}%"></canvas>`).join('')+h(72,54,16,11,'Камера','cam')+bk('hub')+'<div class="lab">КОМНАТА ХОЛСТОВ</div>'],
+mr:()=>[`<rect x="30" y="62" width="100" height="6" fill="#2e2820"/><rect x="34" y="68" width="4" height="22" fill="#1e1a14"/><rect x="122" y="68" width="4" height="22" fill="#1e1a14"/><rect x="56" y="22" width="48" height="38" rx="2" fill="#2c2a26" stroke="#111"/><rect x="60" y="26" width="40" height="28" fill="#0a1a0e"><animate attributeName="fill" values="#0a1a0e;#10281a;#0a1a0e" dur="3s" repeatCount="indefinite"/></rect><rect x="6" y="44" width="30" height="36" fill="#2a251e" stroke="#12100c"/><path d="M6 62h30" stroke="#12100c"/><rect x="18" y="52" width="6" height="2" fill="#777"/><rect x="18" y="70" width="6" height="2" fill="#777"/>`,
+ h(56,22,48,38,'Старый компьютер','mon')+h(6,44,30,36,'Ящик','drawer')+bk('hub')+'<div class="lab">КОМНАТА С МОНИТОРОМ</div>']};
+function go(n){const S=SC[n]();V.innerHTML=`<div class="scene"><svg viewBox="0 0 160 90" preserveAspectRatio="none">${BASE}${S[0]}${LIGHT}</svg>${S[1]}<div class="fx"></div><div class="grain"></div></div>`}
+function invR(){$('#inv').innerHTML=[...inv].map(k=>`<button data-a="inv" data-p="${k}">${{kit:'🖌 Набор',dict:'📕 Словарь',p0:'🖼 Фото 1',p1:'🖼 Фото 2'}[k]}</button>`).join('')}
+function M(x){$('#m').innerHTML=`<div class="box">${x}<p><button data-a="x">Закрыть</button></p></div>`;$('#m').style.display='flex'}
+
+/* ---------- flow ---------- */
+function begin(a,b){started=1;mine=me?b:a;code=[...a,...b].sort().join('');show('game');amb();setVoice(1);go('cell');cellSeq()}
+async function cellSeq(){await sleep(1500);await voice(CELL);await barrier('cell');gateOpen=1;thud(90,.8);go('cell');toast('Решётка открылась')}
+async function enterHub(){go('hub');thud(40,1);if(!hubSaid){hubSaid=1;await voice(RULES)}}
+async function finale(){thud(50,1.2);await barrier('open');setVoice(1);V.innerHTML='<div class="scr"><h1>КОНЕЦ ДЕМОНСТРАЦИИ</h1><p>Продолжение следует…</p></div>';await voice(['Вы справились. Признаюсь, я ставил на обратное.','Связь восстановлена. Поговорите. Мне интересно, что приматы говорят друг другу.','Следующая комната ждёт вас.'])}
+const A={
+ x:()=>{$('#m').style.display='none';$('#m').innerHTML=''},
+ go:p=>go(p),cam:()=>toast('Объектив смотрит прямо на вас.'),door:()=>toast('Заперто. Нужен код.'),
+ gate:()=>{if(!gateOpen)return toast('Заперто. Решётка не поддаётся.');setVoice(0);step=0;go('cor')},
+ fwd:async()=>{if(step>=3)return;step++;thud(70,.2);go('cor');if(step==3){await barrier('hub');enterHub()}},
+ cab:()=>{if(inv.has('kit'))return toast('Шкафчик пуст.');inv.add('kit').add('dict');invR();toast('Взято: набор для рисования, словарь');taunt('Он взял предмет. Невероятно. Продолжайте в том же духе.')},
+ drawer:()=>{if(inv.has('p0'))return toast('Ящик пуст.');inv.add('p0').add('p1');invR();toast('Взято: две фотографии');taunt('Фотографии. Не едят. Смотрят.')},
+ book:()=>bookM(),pg:p=>{page=Math.max(0,Math.min(BOOK.length-1,page+ +p));bookM()},
+ inv:p=>p=='dict'?M('<h3>Словарь эмоций</h3>'+(me?[5,6,7,8,9]:[1,2,3,4]).map(n=>`<p><b>${n}</b> — ${W[n]}</p>`).join('')):p=='kit'?toast('Уголь и красная краска. Не пробовать на вкус.'):photoM(+p[1]),
+ easel:i=>{i=+i;if(!inv.has('kit'))return toast('Нечем рисовать.');if(!inv.has('p0'))return toast('Нужны образцы — фотографии.');
+  M(`<div class="dr"><div style="width:min(200px,38vw)"><small>ОБРАЗЕЦ ${i+1}</small>${art(mine[i])}</div><div id="cw"></div></div><div><button data-a="pen" data-p="#111">Чёрный</button> <button data-a="pen" data-p="#8a1111">Красный</button> <button data-a="pen" data-p="e">Ластик</button> <button data-a="clr" data-p="${i}">Очистить</button></div><small>Цифры пароля тоже пишите на холсте.</small>`);$('#cw').appendChild(mc[i])},
+ pen:p=>pen=p=='e'?{c:PAPER,w:16}:{c:p,w:3},clr:i=>{fill(mc[+i]);send({t:'clr',c:+i})},
+ mon:()=>{M('<div class="crt"><div class="tag">КАМЕРА · ПРЯМОЙ ЭФИР <b style="color:#c33">● REC</b></div><div class="cc"><canvas data-src="p0" width="480" height="320"></canvas><canvas data-src="p1" width="480" height="320"></canvas></div></div>');if(!monT){monT=1;taunt('Это ваш товарищ. Нет, заговорить с ним не получится.')}},
+ key:()=>{kv='';keyM()},
+ k:p=>{if(opened)return;if(p=='C')kv='';else if(p=='OK'){if(kv==code){opened=1;A.x();go('hub');finale();return}tries++;thud(200,.4,'square');taunt(['Неверно. Приматы славятся упорством.','Попытка '+tries+'. Я записываю.','Подсказка: числа идут по возрастанию. Возрастание — это когда каждое следующее больше.'][Math.min(tries-1,2)]);kv=''}else if(kv.length<4)kv+=p;$('#kd').textContent=kv.padEnd(4,'_')}};
+function bookM(){M(`<h3>Инструкция · стр. ${page+1}/${BOOK.length}</h3><p class="bp">${BOOK[page]}</p><button data-a="pg" data-p="-1">←</button> <button data-a="pg" data-p="1">→</button>`)}
+function photoM(i){M(`<h3>Фотография ${i+1}</h3><div style="width:min(340px,70vw);margin:auto">${art(mine[i])}</div><p>Перерисуйте её на холст ${i+1}.</p>`)}
+function keyM(){M(`<h3>ЭЛЕКТРОННЫЙ ЗАМОК</h3><div id="kd">${kv.padEnd(4,'_')}</div><div class="kp">${[1,2,3,4,5,6,7,8,9,'C',0,'OK'].map(k=>`<button data-a="k" data-p="${k}">${k}</button>`).join('')}</div>`)}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&&A[t.dataset.a])A[t.dataset.a](t.dataset.p)});
+upd();
+</script></body></html>
